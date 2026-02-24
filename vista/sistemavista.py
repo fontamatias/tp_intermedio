@@ -1,9 +1,56 @@
+"""
+sistemavista.py
+
+Vista (UI) principal de la línea de producción usando Tkinter.
+
+Responsabilidades:
+- Permitir cargar motos como OK (alta).
+- Enviar motos a mecánica/NO OK (baja) registrando un defecto.
+- Buscar el estado de una moto por número.
+- Mover una moto desde NO OK a OK.
+- Mostrar listados de motos OK y NO OK en tablas.
+- Mostrar un resumen de fin de día.
+- Exponer un botón "Sorpresa" que cambia el color de fondo.
+
+La vista interactúa con el controlador provisto, quien delega la persistencia
+y reglas de negocio al modelo correspondiente.
+"""
+
 import tkinter as tk
 from tkinter import ttk
 from datetime import date
 
+
 class Sistema:
+    """
+    Ventana principal del sistema de línea de producción.
+
+    Args:
+        controlador: Controlador (o compatible) con métodos:
+            - alta(moto, motor) -> bool
+            - baja(moto, motor, defecto) -> bool
+            - mover_a_ok(moto) -> bool
+            - buscar(moto) -> str
+            - listar_ok() -> list[tuple]
+            - listar_no_ok() -> list[tuple]
+            - resumen() -> tuple[int, int]
+            - cambiar_color(root) -> None
+        operario (str): Nombre del operario logueado (se muestra en la UI).
+
+    Attributes:
+        root (tk.Tk): Ventana principal.
+        salida (tk.Label): Etiqueta donde se muestran resultados/mensajes.
+        lista_ok (ttk.Treeview): Tabla de motos OK.
+        lista_no_ok (ttk.Treeview): Tabla de motos NO OK.
+    """
+
     def __init__(self, controlador, operario):
+        """
+        Construye todos los widgets, carga datos iniciales y arranca el mainloop.
+
+        Nota:
+            Este constructor llama a `self.root.mainloop()`.
+        """
         self.controlador = controlador
         self.operario = operario
 
@@ -120,6 +167,13 @@ class Sistema:
         self.root.mainloop()
 
     def actualizar_listas(self):
+        """
+        Refresca las tablas de motos OK y NO OK.
+
+        Limpia ambas tablas y vuelve a insertar los registros provistos por el controlador:
+        - controlador.listar_ok()
+        - controlador.listar_no_ok()
+        """
         self.lista_ok.delete(*self.lista_ok.get_children())
         self.lista_no_ok.delete(*self.lista_no_ok.get_children())
 
@@ -130,6 +184,12 @@ class Sistema:
             self.lista_no_ok.insert("", tk.END, values=m)
 
     def alta(self):
+        """
+        Acción del botón "ALTA (OK)".
+
+        Envía los valores de las entradas al controlador para registrar una moto como OK.
+        Luego actualiza las listas y muestra un mensaje de resultado.
+        """
         ok = self.controlador.alta(
             self.numero_moto.get(),
             self.n_motor.get(),
@@ -140,6 +200,12 @@ class Sistema:
         self.actualizar_listas()
 
     def baja(self):
+        """
+        Acción del botón "BAJA (NO OK)".
+
+        Envía los valores al controlador para registrar una moto como NO OK con defecto.
+        Luego actualiza las listas y muestra un mensaje de resultado.
+        """
         ok = self.controlador.baja(
             self.numero_moto.get(),
             self.n_motor.get(),
@@ -151,6 +217,12 @@ class Sistema:
         self.actualizar_listas()
 
     def mover(self):
+        """
+        Acción del botón "Mover de mecanica a OK".
+
+        Solicita al controlador mover una moto desde NO OK a OK usando el número
+        ingresado en la entrada de consulta.
+        """
         ok = self.controlador.mover_a_ok(self.consulta.get())
         self.salida.config(
             text="Moto movida a OK" if ok else "Moto no encontrada"
@@ -158,14 +230,29 @@ class Sistema:
         self.actualizar_listas()
 
     def buscar(self):
+        """
+        Acción del botón "Buscar estado de moto".
+
+        Consulta al controlador por el estado de una moto y muestra el resultado en `salida`.
+        """
         res = self.controlador.buscar(self.consulta.get())
         self.salida.config(text=res)
 
     def final_dia(self):
+        """
+        Acción del botón "Terminar el día".
+
+        Obtiene el resumen desde el controlador (conteo de OK y NO OK) y lo muestra.
+        """
         ok, no_ok = self.controlador.resumen()
         self.salida.config(
             text=f"Motos OK: {ok} -- Motos NO OK: {no_ok}"
         )
 
     def cambiar_color(self):
+        """
+        Acción del botón "Sorpresa".
+
+        Delegada al controlador para cambiar el color de fondo de la ventana.
+        """
         self.controlador.cambiar_color(self.root)
